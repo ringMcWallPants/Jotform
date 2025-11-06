@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uppercase Text Converter</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load JotForm Widget SDK -->
+    <script src="//widgets-cdn.jotform.io/js/widget-sdk.js"></script>
+    <style>
+        body { font-family: ui-sans-serif, system-ui, sans-serif; }
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        /* Style for the textareas to ensure clean display */
+        textarea {
+            resize: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 flex items-center justify-center min-h-screen p-4">
+
+    <div id="widget-container" class="w-full max-w-lg bg-white shadow-xl rounded-xl p-6 transition-all duration-300">
+        <h2 class="text-2xl font-bold text-gray-800 mb-4 text-center">
+            Automatic Uppercase Converter
+        </h2>
+
+        <div class="space-y-4">
+            <!-- Input Text Area -->
+            <div>
+                <label for="inputText" class="block text-sm font-medium text-gray-700 mb-1">
+                    1. Enter your text here (Input)
+                </label>
+                <textarea
+                    id="inputText"
+                    rows="4"
+                    class="w-full p-3 border-2 border-indigo-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500 transition duration-150 text-gray-800 shadow-sm"
+                    placeholder="Type your message, and it will be converted below..."
+                ></textarea>
+            </div>
+
+            <!-- Output Text Area -->
+            <div>
+                <label for="outputText" class="block text-sm font-medium text-gray-700 mb-1">
+                    2. Uppercase Result (Output)
+                </label>
+                <textarea
+                    id="outputText"
+                    rows="4"
+                    readonly
+                    class="w-full p-3 border-2 border-green-300 bg-green-50 text-lg font-mono font-bold text-green-800 rounded-lg cursor-not-allowed"
+                    placeholder="THE RESULT WILL APPEAR HERE AUTOMATICALLY"
+                ></textarea>
+            </div>
+        </div>
+
+        <p class="mt-4 text-xs text-gray-500 text-center">
+            The text in the Output box is what is submitted to the form.
+        </p>
+    </div>
+
+    <script>
+        // Element references
+        const inputTextarea = document.getElementById('inputText');
+        const outputTextarea = document.getElementById('outputText');
+        const widgetContainer = document.getElementById('widget-container');
+
+        /**
+         * Main conversion and data sending logic.
+         */
+        function processAndSendText() {
+            const inputVal = inputTextarea.value;
+            const upperCaseVal = inputVal.toUpperCase();
+            
+            // 1. Update the output textarea
+            outputTextarea.value = upperCaseVal;
+            
+            // 2. Send the uppercase value and widget dimensions to JotForm
+            sendWidgetData(upperCaseVal);
+        }
+        
+        /**
+         * Sends the current widget height and data value to the JotForm form builder/form.
+         */
+        function sendWidgetData(value) {
+            // Safety check for the JotForm SDK object
+            if (typeof JF === 'undefined') {
+                console.error("JotForm SDK is not yet defined. Cannot send data.");
+                return; 
+            }
+            
+            // Get the current height of the content to ensure the iframe resizes correctly
+            const containerHeight = widgetContainer.offsetHeight;
+
+            // Send the uppercase text value and dimensions
+            JF.sendData({
+                value: value,
+                height: containerHeight,
+                width: document.body.scrollWidth
+            });
+        }
+
+        // --- Event Listener ---
+        // Trigger conversion whenever the user types in the input box
+        inputTextarea.addEventListener('input', processAndSendText);
+
+        // --- JotForm SDK Initialization ---
+        if (typeof JF !== 'undefined') {
+            JF.init(function() {
+                // Listen for any initial data passed by JotForm (in case of re-load or previously saved data)
+                JF.onDataReceived(function(data) {
+                    try {
+                        // Assuming the saved data is the final uppercase result
+                        const savedValue = data.value || '';
+                        
+                        // We set the saved value to the output, and derive the original text from it.
+                        // This might not be 100% accurate if the user edited the field, but ensures submission accuracy.
+                        outputTextarea.value = savedValue;
+                        inputTextarea.value = savedValue; 
+                        
+                    } catch (e) {
+                        console.log("No previous data to load.");
+                    }
+                });
+
+                // Initial data send to set the correct size right away
+                processAndSendText();
+            });
+        }
+
+
+        // Ensure resizing works well on window changes
+        window.addEventListener('resize', () => {
+            clearTimeout(window.resizeTimeout);
+            window.resizeTimeout = setTimeout(() => {
+                sendWidgetData(outputTextarea.value); // Send current value to trigger resize
+            }, 100);
+        });
+    </script>
+</body>
+</html>
